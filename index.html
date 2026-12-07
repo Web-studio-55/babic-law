@@ -546,14 +546,61 @@
   burger.addEventListener('click', () => nav.classList.toggle('otvoren'));
   nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => nav.classList.remove('otvoren')));
 
-  // potvrda nakon poslanog upita
-  if (new URLSearchParams(location.search).has('poslano')) {
+  // potvrda nakon poslanog upita (povratak s FormSubmita)
+  function prikaziPoruku(tekst) {
     const forma = document.getElementById('upitForma');
-    const poruka = document.createElement('div');
-    poruka.style.cssText = 'background: rgba(194,162,92,0.15); border: 1px solid var(--zlatna); color: #fff; padding: 1rem 1.2rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.92rem;';
-    poruka.textContent = '✓ Hvala na upitu! Odgovorit ćemo vam u najkraćem roku.';
-    forma.parentNode.insertBefore(poruka, forma);
+    let p = document.getElementById('formaPoruka');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'formaPoruka';
+      p.style.cssText = 'background: rgba(194,162,92,0.15); border: 1px solid var(--zlatna); color: #fff; padding: 1rem 1.2rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.92rem;';
+      forma.parentNode.insertBefore(p, forma);
+    }
+    p.textContent = tekst;
   }
+  if (new URLSearchParams(location.search).has('poslano')) {
+    prikaziPoruku('\u2713 Hvala na upitu! Odgovorit \u0107emo vam u najkra\u0107em roku.');
+  }
+
+  // slanje: FormSubmit, a ako ne radi — e-mail program s ispunjenim upitom
+  document.getElementById('upitForma').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const gumb = f.querySelector('button[type="submit"]');
+    const prvotno = gumb.textContent;
+    gumb.disabled = true; gumb.textContent = 'Slanje\u2026';
+    const podaci = {
+      'Ime i prezime': document.getElementById('ime').value,
+      'E-mail': document.getElementById('email').value,
+      _subject: document.getElementById('predmet').value || 'Upit s web stranice',
+      'Poruka': document.getElementById('poruka').value,
+      _template: 'table', _captcha: 'false'
+    };
+    let ok = false;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch('https://formsubmit.co/ajax/office@marijanababic.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(podaci),
+        signal: ctrl.signal
+      });
+      clearTimeout(t);
+      let d = {};
+      try { d = await r.json(); } catch (x) {}
+      ok = r.ok && String(d.success ?? 'true') !== 'false';
+    } catch (gr) { ok = false; }
+    gumb.disabled = false; gumb.textContent = prvotno;
+    if (ok) {
+      f.reset();
+      prikaziPoruku('\u2713 Hvala na upitu! Odgovorit \u0107emo vam u najkra\u0107em roku.');
+    } else {
+      const tijelo = encodeURIComponent(podaci['Poruka'] + '\n\n\u2014 ' + podaci['Ime i prezime'] + ' (' + podaci['E-mail'] + ')');
+      window.location.href = 'mailto:office@marijanababic.com?subject=' + encodeURIComponent(podaci._subject) + '&body=' + tijelo;
+      prikaziPoruku('Otvara se va\u0161 e-mail program s pripremljenim upitom \u2014 samo kliknite Po\u0161alji.');
+    }
+  });
 </script>
 
 </body>
