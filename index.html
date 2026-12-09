@@ -503,10 +503,7 @@
           </div>
         </div>
       </div>
-      <form id="upitForma" action="https://formsubmit.co/office@marijanababic.com" method="POST">
-        <input type="hidden" name="_captcha" value="false" />
-        <input type="hidden" name="_template" value="table" />
-        <input type="hidden" name="_next" value="https://www.babic-law.com/?poslano=1#kontakt" />
+      <form id="upitForma">
         <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
         <div class="polja-red">
           <input type="text" name="Ime i prezime" id="ime" placeholder="Ime i prezime" required />
@@ -570,17 +567,17 @@
     const prvotno = gumb.textContent;
     gumb.disabled = true; gumb.textContent = 'Slanje\u2026';
     const podaci = {
-      'Ime i prezime': document.getElementById('ime').value,
-      'E-mail': document.getElementById('email').value,
-      _subject: document.getElementById('predmet').value || 'Upit s web stranice',
-      'Poruka': document.getElementById('poruka').value,
-      _template: 'table', _captcha: 'false'
+      ime: document.getElementById('ime').value,
+      email: document.getElementById('email').value,
+      predmet: document.getElementById('predmet').value || 'Upit s web stranice',
+      poruka: document.getElementById('poruka').value,
+      _honey: ''
     };
     let ok = false;
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 8000);
-      const r = await fetch('https://formsubmit.co/ajax/office@marijanababic.com', {
+      const r = await fetch('/api/posalji-upit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(podaci),
@@ -589,15 +586,15 @@
       clearTimeout(t);
       let d = {};
       try { d = await r.json(); } catch (x) {}
-      ok = r.ok && String(d.success ?? 'true') !== 'false';
+      ok = r.ok && d.ok === true;
     } catch (gr) { ok = false; }
     gumb.disabled = false; gumb.textContent = prvotno;
     if (ok) {
       f.reset();
       prikaziPoruku('\u2713 Hvala na upitu! Odgovorit \u0107emo vam u najkra\u0107em roku.');
     } else {
-      const tijelo = encodeURIComponent(podaci['Poruka'] + '\n\n\u2014 ' + podaci['Ime i prezime'] + ' (' + podaci['E-mail'] + ')');
-      window.location.href = 'mailto:office@marijanababic.com?subject=' + encodeURIComponent(podaci._subject) + '&body=' + tijelo;
+      const tijelo = encodeURIComponent(podaci.poruka + '\n\n\u2014 ' + podaci.ime + ' (' + podaci.email + ')');
+      window.location.href = 'mailto:office@marijanababic.com?subject=' + encodeURIComponent(podaci.predmet) + '&body=' + tijelo;
       prikaziPoruku('Otvara se va\u0161 e-mail program s pripremljenim upitom \u2014 samo kliknite Po\u0161alji.');
     }
   });
